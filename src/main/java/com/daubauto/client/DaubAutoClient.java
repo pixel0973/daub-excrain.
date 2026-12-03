@@ -59,7 +59,8 @@ public final class DaubAutoClient implements ClientModInitializer {
     }
 
     private static int openMenu() {
-        Minecraft.getInstance().gui.setScreen(new DaubScreen());
+        Minecraft client = Minecraft.getInstance();
+client.execute(() -> client.setScreen(new DaubScreen()));
         return 1;
     }
 }
