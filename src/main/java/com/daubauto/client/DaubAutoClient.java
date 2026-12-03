@@ -63,4 +63,5 @@ public final class DaubAutoClient implements ClientModInitializer {
     client.execute(() -> client.gui.setScreen(new DaubScreen()));
     return 1;
 }
+    }
 
