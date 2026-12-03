@@ -9,6 +9,8 @@ import javax.swing.JFileChooser;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.GraphicsEnvironment;
 import java.io.File;
+import net.fabricmc.loader.api.FabricLoader;
+import java.awt.HeadlessException;
 
 public final class DaubScreen extends Screen {
     private final DaubAutomation automation = DaubAutoClient.AUTOMATION;
@@ -74,26 +76,41 @@ public final class DaubScreen extends Screen {
         return automation.isPaused() ? "Продолжить" : "Пауза";
     }
 
-    private void choosePng() {
-        if (GraphicsEnvironment.isHeadless()) {
-            automation.reportError("Файловый диалог недоступен в этой среде");
-            return;
-        }
-
+  private void choosePng() {
+    if (GraphicsEnvironment.isHeadless()) {
+        useFallbackFile();
+        return;
+    }
+    try {
         JFileChooser chooser = new JFileChooser();
         chooser.setDialogTitle("Выбери изображение для Daub Auto");
         chooser.setFileFilter(new FileNameExtensionFilter(
             "Изображения", "png", "jpg", "jpeg", "bmp", "gif"));
-
         if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
-            File selected = chooser.getSelectedFile();
-            try {
-                automation.loadImage(selected);
-            } catch (Exception exception) {
-                automation.reportError("Ошибка изображения: " + exception.getMessage());
-            }
+            loadSelected(chooser.getSelectedFile());
         }
+    } catch (HeadlessException e) {
+        useFallbackFile();
     }
+}
+
+private void useFallbackFile() {
+    File file = FabricLoader.getInstance().getConfigDir()
+        .resolve("daub-auto").resolve("image.png").toFile();
+    if (!file.isFile()) {
+        automation.reportError("Положи картинку в " + file.getAbsolutePath());
+        return;
+    }
+    loadSelected(file);
+}
+
+private void loadSelected(File file) {
+    try {
+        automation.loadImage(file);
+    } catch (Exception exception) {
+        automation.reportError("Ошибка изображения: " + exception.getMessage());
+    }
+}  
 
     @Override
     public void extractRenderState(
